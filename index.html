@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Explore WVU Reed courses, check prerequisites and plan semester by semester.">
+  <link rel="icon" href="data:,">
+  <title>Reed Course Planner</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="mast"><div class="frame mast-inner"><a class="brand" href="#courses"><span class="mark" aria-hidden="true">R</span><span><strong>Reed Course Planner</strong><small>West Virginia University</small></span></a><nav aria-label="Main navigation"><a href="#courses">Courses</a><a href="#programs">Programs</a><a href="#planner">My plan</a><a href="#updates" hidden>Updates</a><button type="button" class="btn" id="faculty-toggle" hidden>Faculty preview</button></nav></div></header>
+  <main class="frame" id="app"><p role="status">Loading the course catalog…</p></main>
+  <footer class="frame footer"><span>Reed School of Media and Communications</span><a href="https://starss.wvu.edu/StudentRegistrationSsb/ssb/term/termSelection?mode=search">WVU STAR ↗</a><a href="https://catalog.wvu.edu/undergraduate/collegeofcreativeartsandmedia/media/">WVU catalog ↗</a></footer>
+  <dialog id="details" aria-labelledby="course-title"></dialog>
+</body>
+</html>
