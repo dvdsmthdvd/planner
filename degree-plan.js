@@ -1,3 +1,4 @@
+import { applyCompleted } from './completed-credit.js';
 import { orderedTerm } from './planning.js';
 
 const BSJ = ['Journalism, B.S.J.', 'Advertising and Public Relations, B.S.J.', 'Sports and Adventure Media, B.S.J.'];
@@ -19,36 +20,36 @@ export function plannedPrerequisiteText(code) {
 }
 
 const GEF = [
-  ['gef1a', 'GEF 1 · Composition and Rhetoric, first slot', 3, 0],
-  ['gef1b', 'GEF 1 · Composition and Rhetoric, second slot', 3, 2],
+  ['gef1a', 'GEF 1 · Composition and Rhetoric, first slot (ENGL 101)', 3, 0],
+  ['gef1b', 'GEF 1 · Composition and Rhetoric, second slot (ENGL 102)', 3, 2],
   ['gef2a', 'GEF 2 · Science and Technology', 4, 1],
   ['gef3', 'GEF 3 · Mathematics and Quantitative Reasoning', 3, 1],
   ['gef5', 'GEF 5 · Human Inquiry and the Past', 3, 2],
   ['gef6', 'GEF 6 · The Arts and Creativity', 3, 3],
-  ['gef7', 'GEF 7 · Global Studies and Diversity', 3, 4],
+  ['gef7', 'GEF 7 · Global Studies and Diversity', 3, 3],
 ];
 
 const COMMON_BSJ = [
-  ['statistics', 'Statistics · also applies to GEF 3', 3, 2, ['STAT 111', 'STAT 211']],
-  ['economics', 'Economics', 3, 2, ['ECON 200']],
-  ['marketing', 'Principles of Marketing', 3, 3, ['BCOR 350']],
+  ['statistics', 'STAT 111 or STAT 211 · Statistics · also applies to GEF 3', 3, 1, ['STAT 111', 'STAT 211']],
+  ['economics', 'ECON 200 · Economics', 3, 2, ['ECON 200']],
+  ['marketing', 'BCOR 350 · Principles of Marketing', 3, 4, ['BCOR 350']],
   ['literature', 'English literature or creative writing', 3, 1],
-  ['language', 'Foreign language or approved study abroad', 3, 1],
+  ['language', 'Foreign language or approved study abroad', 3, 0],
 ];
 
 const BSJ_CONTEXT = [
-  ['government', 'American government', 3, 3, ['POLS 102']],
-  ['history', 'American history · also applies to GEF 5', 3, 3, ['HIST 153']],
-  ['social-intro', 'Introductory psychology, sociology, or anthropology', 3, 1, ['PSYC 101', 'SOC 101', 'ANTH 105']],
+  ['government', 'POLS 102 · American government', 3, 2, ['POLS 102']],
+  ['history', 'HIST 153 · American history · also applies to GEF 5', 3, 2, ['HIST 153']],
+  ['social-intro', 'PSYC 101, SOC 101, or ANTH 105 · Introductory social science', 3, 0, ['PSYC 101', 'SOC 101', 'ANTH 105']],
 ];
 
 const SPORTS_CONTEXT = [
-  ['social-intro', 'Introductory psychology or sociology', 3, 0, ['PSYC 101', 'SOC 101']],
-  ['social-psych', 'Social psychology', 3, 3, ['PSYC 251', 'SOC 320'], 'Finish introductory psychology or sociology first. Confirm the prerequisite for your chosen option.'],
-  ['sport-society', 'Sport in American Society', 3, 0, ['SEP 371']],
+  ['social-intro', 'PSYC 101 or SOC 101 · Introductory social science', 3, 0, ['PSYC 101', 'SOC 101']],
+  ['social-psych', 'PSYC 251 or SOC 320 · Social psychology', 3, 2, ['PSYC 251', 'SOC 320'], 'Finish introductory psychology or sociology first. Confirm the prerequisite for your chosen option.'],
+  ['sport-society', 'SEP 371 · Sport in American Society', 3, 3, ['SEP 371']],
 ];
 
-const FOCUS = [0, 1, 2].map(index => [`gef8-${index + 1}`, `GEF 8 · Focus, slot ${index + 1}`, 3, index + 2]);
+const FOCUS = [0, 1, 2].map(index => [`gef8-${index + 1}`, `GEF 8 · Focus, slot ${index + 1}`, 3, index + 1]);
 
 export function courseCredits(course) {
   if (course.code === 'MDIA 191' || course.code === 'IMC 191') return 2;
@@ -64,12 +65,13 @@ export function degreeSlots(major, minor, namedCodes) {
     gen.splice(2, 1, ['gef2a', 'GEF 2 · Science and Technology, first slot', 3, 1], ['gef2b', 'GEF 2 · Science and Technology, second slot', 3, 2]);
   }
   if (major === MDMS && !focusByMinor) gen.push(...FOCUS);
+  if (!isBSJ) for (const [index, slot] of gen.entries()) if (slot[0] === 'gef2a') gen[index] = [slot[0], slot[1], slot[2], 0];
   const context = isBSJ ? [...COMMON_BSJ, ...(isSports ? SPORTS_CONTEXT : BSJ_CONTEXT)] : [];
   const minorSlots = (isBSJ && minor !== 'Sport Communication') || minor === 'outside-reed' ? Array.from({ length: 5 }, (_, index) =>
     [`minor-${index + 1}`, `Outside-Reed minor, slot ${index + 1}`, 3, index + 2]) : [];
   const entries = [['General education', gen], ['Required supporting coursework', context], ['Minor', minorSlots]];
   return entries.flatMap(([category, slots]) => slots.map(([id, title, credits, offset, overlap = [], guidance = '']) => ({
-    id, title, credits, offset, category, guidance, alsoCoveredBy: overlap.find(code => namedCodes.has(code)) || '',
+    id, title, credits, offset, category, guidance, overlap, alsoCoveredBy: overlap.find(code => namedCodes.has(code)) || '',
   })));
 }
 
@@ -94,6 +96,8 @@ export function fullDegreePlan({ advice, recommendation, courses, completedSlots
   const namedEntries = recommendation.schedule.flatMap(term => term.entries);
   const namedCodes = new Set([...namedEntries.map(entry => entry.code), ...recommendation.completed, ...recommendation.review.map(entry => entry.code)]);
   const slots = degreeSlots(major, recommendation.minor, namedCodes);
+  const applied = applyCompleted({ completed: advice.completed, slots, courses, credits: courseCredits,
+    named: new Set(recommendation.completed), scheduled: new Set([...namedEntries, ...recommendation.review].map(entry => entry.code)) });
   const terms = calendar(start, summer, target).map(label => ({ label, entries: [], slots: [], credits: 0 }));
   const indexed = new Map(terms.map(term => [term.label, term]));
   for (const named of recommendation.schedule) {
@@ -125,7 +129,7 @@ export function fullDegreePlan({ advice, recommendation, courses, completedSlots
   const termsBySlot = new Map();
   const orderedAfter = { gef1b: 'gef1a', gef2b: 'gef2a', 'social-psych': 'social-intro' };
   for (const slot of slots.filter(slot => !slot.alsoCoveredBy).sort((a, b) => a.offset - b.offset)) {
-    const already = Math.min(slot.credits, Math.max(0, Number(completedSlots[slot.id]) || 0));
+    const already = applied.filled.has(slot.id) ? slot.credits : Math.min(slot.credits, Math.max(0, Number(completedSlots[slot.id]) || 0));
     const remaining = slot.credits - already;
     earned += already;
     total += slot.credits;
@@ -151,7 +155,7 @@ export function fullDegreePlan({ advice, recommendation, courses, completedSlots
     total += gap.credits;
   }
   const degreeCredits = 120;
-  const approvedElectives = Math.max(0, Math.min(Number(earnedElectives) || 0, degreeCredits - total));
+  const approvedElectives = Math.max(0, Math.min((Number(earnedElectives) || 0) + applied.electives, degreeCredits - total));
   earned += approvedElectives;
   total += approvedElectives;
   let general = Math.max(0, degreeCredits - total);
@@ -164,10 +168,18 @@ export function fullDegreePlan({ advice, recommendation, courses, completedSlots
     term.credits += amount;
     general -= amount;
   }
+  // Number repeated slots in the order they appear.
+  for (const prefix of ['minor-', 'gef8-']) {
+    const repeated = terms.flatMap(term => term.slots.filter(slot => slot.id.startsWith(prefix)));
+    const labels = repeated.map(({ id, title, credits }) => ({ id, title, credits })).sort((a, b) => a.id.localeCompare(b.id));
+    if (new Set(labels.map(item => item.credits)).size === 1) repeated.forEach((slot, index) => { slot.id = labels[index].id; slot.title = labels[index].title; });
+  }
   const filled = terms.filter(term => term.entries.length || term.slots.length);
   const last = filled.at(-1)?.label;
   const unplacedCredits = unplaced.reduce((sum, slot) => sum + slot.credits, 0) + general;
   const blocked = unplacedCredits > 0 || reserved > 0 || recommendation.minorNeedsReview;
+  const status = unplacedCredits > 0 || recommendation.gaps.length || recommendation.minorNeedsReview ? 'unresolved' :
+    recommendation.review.length ? 'hold' : recommendation.confirmations.length ? 'confirm' : 'fits';
   const notes = [
     'GEF 4 (Society and Connections) is accounted for in the named curriculum. Confirm approved GEF selections in DegreeWorks.',
     ...(BSJ.includes(major) ? ['GEF 8 is accounted for through the required minor in this plan. An outside-Reed minor uses a 15-credit planning baseline. Update the plan with your advisor if it requires more credits or you qualify for a waiver.'] : []),
@@ -175,6 +187,6 @@ export function fullDegreePlan({ advice, recommendation, courses, completedSlots
     ...(major === MDMS && recommendation.minor && recommendation.minor !== 'outside-reed' ? ['The selected minor is used for the GEF 8 estimate. Confirm its distinct credits and focus approval in DegreeWorks.'] : []),
   ];
   if (unplacedCredits) notes.unshift(`${unplacedCredits} credits could not be placed by ${target} within the selected deadline. Review remaining requirements and term capacity.`);
-  if (approvedElectives < Number(earnedElectives || 0)) notes.push('Some entered elective credits exceed the remaining general elective space. Confirm which degree requirements those credits fulfill.');
-  return { terms: filled, slots, earned, reserved, planned: filled.reduce((sum, term) => sum + term.credits, 0), degreeCredits, last, blocked, notes, unplaced, unplacedCredits, general };
+  if (approvedElectives < Number(earnedElectives || 0) + applied.electives) notes.push('Some entered elective credits exceed the remaining general elective space. Confirm which degree requirements those credits fulfill.');
+  return { terms: filled, slots, earned, reserved, planned: filled.reduce((sum, term) => sum + term.credits, 0), degreeCredits, last, blocked, status, completedUses: applied.uses, notes, unplaced, unplacedCredits, general };
 }

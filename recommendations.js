@@ -1,5 +1,7 @@
 import { evaluatePrerequisite, orderedTerm } from './planning.js';
 import { courseCredits as credits, plannedPrerequisiteText, upcomingPrerequisites } from './degree-plan.js';
+import { enrollmentLimit, equivalentFor, planningRule } from './catalog-rules.js';
+import { buildTowardCapstone, capstoneSkills } from './sequence.js';
 import { journalismPathways, recommendedJournalismPathway } from './journalism-pathways.js';
 
 export const JOURNALISM = 'Journalism, B.S.J.';
@@ -14,28 +16,28 @@ const passingGrades = new Set(['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-'
 const plannedGrade = { grade: 'A' };
 
 export const interests = {
-  reporting: { label: 'Reporting and writing', courses: ['JRL 420S', 'JRL 426S', 'JRL 230S', 'JRL 459S', 'JRL 430S', 'MDIA 427'], tracks: ['Journalism'] },
-  video: { label: 'Video and audio', courses: ['JRL 335S', 'JRL 325S', 'JRL 235S', 'JRL 237S', 'JRL 380S', 'JRL 386S', 'JRL 487S', 'MDIA 340S'], tracks: ['Journalism', 'Entertainment Media'] },
+  reporting: { label: 'Reporting and writing', courses: ['JRL 420S', 'JRL 426S', 'JRL 335S', 'JRL 321S', 'JRL 230S', 'JRL 459S', 'JRL 430S', 'MDIA 427'], tracks: ['Journalism', 'Strategic Social Media', 'Advertising'] },
+  video: { label: 'Video and audio', courses: ['JRL 335S', 'JRL 325S', 'JRL 235S', 'JRL 237S', 'JRL 380S', 'JRL 386S', 'JRL 487S', 'MDIA 340S', 'JRL 321S'], tracks: ['Journalism', 'Entertainment Media', 'Strategic Social Media'] },
   television: { label: 'Television', courses: ['JRL 335S', 'JRL 386S', 'JRL 487S', 'JRL 467S', 'JRL 235S', 'JRL 237S', 'JRL 238S', 'JRL 431S'], tracks: ['Journalism'] },
-  visual: { label: 'Visual storytelling and photojournalism', courses: ['JRL 321S', 'JRL 431S', 'JRL 448S', 'MDIA 340S', 'JRL 240S', 'ADPR 319S'], tracks: ['Journalism', 'Entertainment Media'] },
-  documentary: { label: 'Documentary storytelling', courses: ['JRL 325S', 'MDIA 340S', 'JRL 440S', 'JRL 230S', 'JRL 386S', 'JRL 235S'], tracks: ['Journalism', 'Entertainment Media'] },
-  sports: { label: 'Sports and adventure media', courses: ['JRL 412', 'JRL 330S', 'JRL 435S', 'JRL 380S', 'JRL 467S', 'PR 412', 'MDIA 361'], tracks: [SPORT] },
-  creative: { label: 'Advertising and creative strategy', courses: ['ADV 315S', 'ADV 403', 'ADPR 319S', 'ADPR 450', 'MDIA 438', 'ADPR 459S'], tracks: ['Advertising'] },
+  visual: { label: 'Visual storytelling and photojournalism', courses: ['JRL 321S', 'JRL 431S', 'JRL 448S', 'MDIA 340S', 'JRL 240S', 'ADPR 319S', 'JRL 335S', 'JRL 420S'], tracks: ['Journalism', 'Advertising', 'Strategic Social Media'] },
+  documentary: { label: 'Documentary storytelling', courses: ['JRL 325S', 'MDIA 340S', 'JRL 440S', 'JRL 230S', 'JRL 386S', 'JRL 235S', 'JRL 335S', 'JRL 420S', 'JRL 321S'], tracks: ['Journalism', 'Entertainment Media', 'Strategic Social Media'] },
+  sports: { label: 'Sports and adventure media', courses: ['JRL 412', 'JRL 330S', 'JRL 435S', 'JRL 380S', 'JRL 467S', 'PR 412', 'MDIA 361'], tracks: [SPORT, 'Strategic Social Media', 'Event Planning'] },
+  creative: { label: 'Advertising and creative strategy', courses: ['ADV 315S', 'ADV 403', 'ADPR 319S', 'ADPR 450', 'MDIA 438', 'ADPR 459S'], tracks: ['Advertising', 'Strategic Social Media', 'Event Planning'] },
   publicRelations: { label: 'Public relations and campaigns', courses: ['PR 324S', 'PR 410', 'ADPR 457S', 'PR 436', 'ADPR 450', 'MDIA 455'], tracks: ['Public Relations', 'Event Planning', 'Health Promotion'] },
-  digital: { label: 'Social media and audience strategy', courses: ['ADPR 439', 'JRL 430S', 'JRL 432', 'JRL 433', 'JRL 434', 'MDIA 401', 'JRL 341S'], tracks: ['Strategic Social Media'] },
-  events: { label: 'Event and entertainment promotion', courses: ['PR 436', 'PR 437', 'PR 438', 'PR 431', 'PR 432', 'PR 433', 'JRL 419'], tracks: ['Event Planning', 'Entertainment Media'] },
+  digital: { label: 'Social media and audience strategy', courses: ['ADPR 439', 'JRL 430S', 'JRL 432', 'JRL 433', 'JRL 434', 'MDIA 401', 'JRL 341S'], tracks: ['Strategic Social Media', 'Advertising', 'Event Planning'] },
+  events: { label: 'Event and entertainment promotion', courses: ['PR 436', 'PR 437', 'PR 438', 'PR 431', 'PR 432', 'PR 433', 'JRL 419', 'MDIA 438', 'ADPR 450'], tracks: ['Event Planning', 'Entertainment Media', 'Strategic Social Media'] },
   liveSports: { label: 'Live sports production and broadcasting', courses: ['JRL 435S', 'JRL 487S', 'MDIA 340S', 'JRL 325S'], tracks: [] },
-  sportsTelevision: { label: 'Television', courses: ['JRL 487S', 'JRL 435S', 'MDIA 340S', 'JRL 448S', 'JRL 380S'], tracks: [] },
-  adventureVideo: { label: 'Adventure and field video storytelling', courses: ['MDIA 340S', 'JRL 487S', 'JRL 448S', 'JRL 435S'], tracks: [] },
-  sportsDigital: { label: 'Social video and digital sports publishing', courses: ['JRL 448S', 'MDIA 340S', 'JRL 435S', 'JRL 325S'], tracks: [] },
+  sportsTelevision: { label: 'Television', courses: ['JRL 487S', 'MDIA 340S', 'JRL 435S', 'JRL 448S', 'JRL 380S'], tracks: [] },
+  adventureVideo: { label: 'Adventure and field video storytelling', courses: ['MDIA 340S', 'JRL 448S', 'JRL 487S', 'JRL 435S'], tracks: [] },
+  sportsDigital: { label: 'Social video and digital sports publishing', courses: ['JRL 448S', 'JRL 435S', 'MDIA 340S', 'JRL 325S'], tracks: [] },
   sportsAudio: { label: 'Sports podcasting and audio reporting', courses: ['JRL 325S', 'JRL 435S', 'JRL 487S', 'JRL 448S'], tracks: [] },
-  adCreative: { label: 'Creative advertising and brand storytelling', courses: ['ADPR 319S', 'JRL 325S', 'MDIA 340S', 'ADPR 450', 'ADPR 439'], tracks: ['Advertising'] },
+  adCreative: { label: 'Creative advertising and brand storytelling', courses: ['ADV 309', 'MDIA 340S', 'ADPR 450', 'ADPR 439', 'JRL 325S'], tracks: ['Advertising'] },
   adMedia: { label: 'Media planning and audience strategy', courses: ['ADV 403', 'ADPR 450', 'ADPR 439', 'MDIA 340S'], tracks: ['Advertising'] },
-  prCampaigns: { label: 'PR campaigns and strategic communications', courses: ['PR 412', 'ADPR 450', 'ADPR 439', 'JRL 325S', 'MDIA 340S', 'ADPR 457S'], tracks: ['Public Relations'] },
-  prDigital: { label: 'Digital PR and social media strategy', courses: ['ADPR 439', 'ADPR 450', 'MDIA 340S', 'JRL 325S', 'PR 412'], tracks: ['Public Relations'] },
+  prCampaigns: { label: 'PR campaigns and strategic communications', courses: ['PR 410', 'ADPR 450', 'ADPR 439', 'MDIA 340S', 'JRL 325S', 'PR 412'], tracks: ['Public Relations'] },
+  prDigital: { label: 'Digital PR and social media strategy', courses: ['ADPR 439', 'MDIA 340S', 'ADPR 450', 'JRL 325S', 'PR 412'], tracks: ['Public Relations'] },
   imcEntertainment: { label: 'Entertainment branding and promotion', courses: ['PR 431', 'PR 432', 'PR 433'], tracks: ['Entertainment Media'] },
   imcEvents: { label: 'Event planning and promotion', courses: ['PR 436', 'PR 437', 'PR 438'], tracks: ['Event Planning'] },
-  imcHealth: { label: 'Health promotion campaigns', courses: ['JRL 450', 'JRL 452', 'JRL 454'], tracks: ['Health Promotion'] },
+  imcHealth: { label: 'Health promotion campaigns', courses: ['JRL 450', 'JRL 452', 'JRL 454', 'ADPR 439', 'ADPR 450'], tracks: ['Health Promotion', 'Strategic Social Media', 'Event Planning'] },
   imcSport: { label: 'Sport communications and marketing', courses: ['PR 412', 'MDIA 361', 'JRL 412'], tracks: [SPORT] },
   imcSocial: { label: 'Strategic social media campaigns', courses: ['JRL 432', 'JRL 433', 'JRL 434'], tracks: ['Strategic Social Media'] },
 };
@@ -92,19 +94,6 @@ function termsFrom(start, summer, target) {
   return labels;
 }
 
-function knownRule(course, major) {
-  const byEnrollment = {
-    'MDIA 215S': 'None listed', 'MDIA 225S': 'None listed', 'ADPR 215': 'None listed',
-    'JRL 238S': 'None listed', 'JRL 240S': 'None listed',
-  };
-  if (course.code === 'IMC 215' && major === IMC) return 'None listed';
-  if (course.code === 'JRL 380S') return '(JRL 330 or JRL 330S or JRL 335 or JRL 335S) with a minimum grade of C-';
-  if (course.code === 'JRL 440S') return 'JRL 318S and (JRL 325S or JRL 335S or JRL 380S or JRL 386S or MDIA 320S or MDIA 340S) with a minimum grade of C- in each';
-  if (course.code === 'MDIA 485S') return 'JRL 119 or MDIA 119 with a minimum grade of C-';
-  if (course.code === 'ADPR 439' && course.prerequisites.startsWith('JRL 101 or MDIA 101 and ')) return course.prerequisites.replace('JRL 101 or MDIA 101 and ', '(JRL 101 or MDIA 101) and ');
-  return byEnrollment[course.code] || course.prerequisites;
-}
-
 function corequisite(code, major) {
   if (code === 'JRL 235S' && major === JOURNALISM) return ['JRL 335S'];
   if (code === 'JRL 380S') return ['JRL 235S', 'JRL 488'];
@@ -122,7 +111,7 @@ function requirementsByChoice(rows) {
 }
 
 export function recommendStudy({ major, minor = '', primary, secondary, journalismPathway = '', start, target, capstoneTarget = target, limit = 9,
-  summer = false, compact = false, optimize = false, electives = {}, completed = [], programs, requirements, courses, history }) {
+  summer = false, compact = false, optimize = false, electives = {}, completed = [], pace = true, programs, requirements, courses, history }) {
   if (!programs.some(row => row.type === 'Undergraduate major' && row.name === major)) return null;
   const focus = normalizeInterest(major, primary) || majorInterests[major]?.[0] || 'reporting';
   const recommendedPathway = major === JOURNALISM ? recommendedJournalismPathway(focus) : '';
@@ -132,6 +121,7 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
   const first = interests[focus];
   const secondKey = normalizeInterest(major, secondary);
   const second = secondKey === focus ? null : interests[secondKey];
+  const knownRule = course => planningRule(course, { major, minor, requirements });
   const notes = [];
   const outsideMinor = minor === OUTSIDE;
   const minorEligible = minorOptions(programs, major).some(row => row.name === minor);
@@ -151,22 +141,25 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
   const relevance = code => {
     const firstIndex = first.courses.indexOf(code);
     const secondIndex = second?.courses.indexOf(code) ?? -1;
-    return (firstIndex >= 0 ? 42 - firstIndex : 0) + (secondIndex >= 0 ? 19 - secondIndex : 0);
+    return (firstIndex >= 0 ? 90 - firstIndex * 10 : 0) + (secondIndex >= 0 ? 45 - secondIndex * 5 : 0);
   };
   const byScore = (a, b) => score(b) - score(a) || courseNumber(a) - courseNumber(b) || a.localeCompare(b);
+  const latestYear = Math.max(...[...history.values()].flat().map(row => row.year));
+  const listed = code => courses.get(code)?.companion || (history.get(code) || []).some(row => row.year > latestYear - 5);
+  const limited = code => { const limit = enrollmentLimit(courses.get(code)); return Boolean(limit) && limit !== minor; };
   function score(code) {
     const known = courses.get(code);
     const available = history.get(code) || [];
     const typical = available.filter(row => ['Fall', 'Spring'].includes(row.season)).length;
     const fit = optimize ? (available.some(row => calendarSeasons.has(row.season)) ? 10 : available.length ? -45 : 0) -
       ([...new Set(known?.prerequisites.match(codePattern) || [])].filter(item => courses.has(item) && !cleared(item)).length) * 3 : 0;
-    return relevance(code) + fit + (cleared(code) ? 1000 : 0) + Math.min(typical, 6) * 2 + (available.length ? 9 : 0) -
-      (known && evaluatePrerequisite(knownRule(known, major), prior).kind === 'review' ? 10 : 0);
+    return relevance(code) + fit + (cleared(code) ? 1000 : 0) + Math.min(typical, 6) / 2 - (listed(code) ? 0 : 100) -
+      (known && (limited(code) || evaluatePrerequisite(knownRule(known), prior).kind === 'review') ? 10 : 0);
   }
   function viable(code) {
     const course = courses.get(code);
     if (!course) return false;
-    const rule = knownRule(course, major);
+    const rule = knownRule(course);
     const possible = [...new Set(rule.match(codePattern) || [])].filter(item => courses.has(item));
     return evaluatePrerequisite(rule, new Map([...prior, ...possible.map(item => [item, plannedGrade])])).kind === 'clear';
   }
@@ -199,9 +192,10 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
     }
   }
   function trackScore(track, rows) {
-    const weight = (first.tracks.includes(track) ? (major === IMC && !optimize ? 500 : 80) - first.tracks.indexOf(track) * 9 : 0) + (second?.tracks.includes(track) ? 30 - second.tracks.indexOf(track) * 3 : 0);
+    const weight = (first.tracks.includes(track) ? (major === IMC ? 500 : 80) - first.tracks.indexOf(track) * 9 : 0) + (second?.tracks.includes(track) ? 30 - second.tracks.indexOf(track) * 3 : 0);
     const trackRows = rows.filter(row => row.track === track && row.code);
-    const blockers = trackRows.filter(row => row.role === 'Required' && !cleared(row.code) && !viable(row.code)).length;
+    const requested = first.tracks.includes(track) || second?.tracks.includes(track);
+    const blockers = trackRows.filter(row => !cleared(row.code) && (row.role === 'Required' && !viable(row.code) || !requested && courses.has(row.code) && limited(row.code))).length;
     const repeatsMinor = major === MULTIDISCIPLINARY && track === minor && minorEligible;
     return weight + trackRows.reduce((sum, row) => sum + Math.min(score(row.code), 100), 0) / 6 - blockers * 34 - (repeatsMinor ? 130 : 0);
   }
@@ -232,7 +226,7 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
     if (/skills/i.test(rule)) {
       const skillsPreference = pathway === 'broadcast' ? ['JRL 235S', 'JRL 237S', 'JRL 238S'] : ['JRL 230S', 'JRL 238S', 'JRL 240S'];
       options = options.toSorted((a, b) => Number(pathwayOptions.includes(a)) - Number(pathwayOptions.includes(b)) ||
-        Number(cleared(b)) - Number(cleared(a)) || Number(skillsPreference.includes(b)) - Number(skillsPreference.includes(a)) || byScore(a, b));
+        Number(cleared(b)) - Number(cleared(a)) || Number(listed(b)) - Number(listed(a)) || Number(skillsPreference.includes(b)) - Number(skillsPreference.includes(a)) || byScore(a, b));
       choose(options, majorUsed, 3, 'Journalism skills', { creditTarget: true, choiceKey: 'skills' });
       continue;
     }
@@ -281,7 +275,7 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
     if (cleared(code)) return;
     const upcoming = upcomingPrerequisites[code]?.code;
     if (upcoming && !cleared(upcoming) && add(upcoming, `Preparation for ${code}`)) prepare(upcoming);
-    const rule = knownRule(course, major);
+    const rule = knownRule(course);
     const fixed = [...selected.keys()].filter(item => item !== code);
     const candidates = [...new Set(rule.match(codePattern) || [])].filter(item => courses.has(item) && item !== code && !fixed.includes(item)).sort(byScore);
     if (evaluatePrerequisite(rule, assumptionSet([...fixed, ...candidates])).kind === 'clear') {
@@ -300,14 +294,14 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
   for (const code of selected.keys()) prepare(code);
   const pending = new Set([...selected.keys()].filter(code => !cleared(code)));
   const done = new Map(prior);
-  const schedule = [];
+  let schedule = [];
   const scheduleByCode = new Map();
   const byTarget = calendar.filter(label => !capstoneTarget || orderedTerm(label) <= orderedTerm(capstoneTarget));
   const secondLastRegular = byTarget.filter(label => !label.startsWith('Summer')).at(-2);
   const finalYear = secondLastRegular ? byTarget.slice(byTarget.indexOf(secondLastRegular)) : byTarget;
   const minorCodes = [...minorUsed].filter(code => !majorUsed.has(code) && pending.has(code));
   const dependencyCodes = new Set([...pending].flatMap(code => [
-    ...(knownRule(courses.get(code), major).match(codePattern) || []),
+    ...(knownRule(courses.get(code)).match(codePattern) || []),
     ...corequisite(code, major),
     ...(upcomingPrerequisites[code] ? [upcomingPrerequisites[code].code] : []),
   ]));
@@ -332,6 +326,18 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
   }
   const selectedCapstones = [...pending].filter(code => selected.get(code).reasons.has('Capstone'));
   const capstoneTerm = new Map(selectedCapstones.map(code => [code, finalYear.findLast(label => timing(code, label)) || byTarget.at(-1)]));
+  function ready(code, termCodes, done, waiting) {
+    const course = courses.get(code);
+    const rule = evaluatePrerequisite(knownRule(course), done);
+    if (rule.kind !== 'clear') return false;
+    const upcoming = upcomingPrerequisites[code]?.code;
+    if (upcoming && !passingGrades.has(done.get(upcoming)?.grade)) return false;
+    const concurrent = corequisite(code, major);
+    if (code === 'JRL 235S' && major === JOURNALISM && !termCodes.includes('JRL 335S')) return false;
+    if (concurrent.length && !concurrent.some(item => done.has(item) && passingGrades.has(done.get(item)?.grade) || termCodes.includes(item))) return false;
+    if (selected.get(code).reasons.has('Capstone') && waiting.some(item => item !== code && majorUsed.has(item) && !selected.get(item).reasons.has('Capstone') && courseNumber(item) < 400 && !termCodes.includes(item))) return false;
+    return true;
+  }
   for (const label of calendar) {
     if (!pending.size) break;
     const season = label.split(' ')[0];
@@ -339,18 +345,6 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
     let usedCredits = 0;
     const priority = code => capstoneTerm.get(code) === label ? 2 : minorPace.get(code) && orderedTerm(minorPace.get(code)) <= orderedTerm(label) ? 1 : 0;
     const candidates = [...pending].sort((a, b) => priority(b) - priority(a) || courseNumber(a) - courseNumber(b) || byScore(a, b));
-    function ready(code, termCodes) {
-      const course = courses.get(code);
-      const rule = evaluatePrerequisite(knownRule(course, major), done);
-      if (rule.kind !== 'clear') return false;
-      const upcoming = upcomingPrerequisites[code]?.code;
-      if (upcoming && !passingGrades.has(done.get(upcoming)?.grade)) return false;
-      const concurrent = corequisite(code, major);
-      if (code === 'JRL 235S' && major === JOURNALISM && !termCodes.includes('JRL 335S')) return false;
-      if (concurrent.length && !concurrent.some(item => done.has(item) && passingGrades.has(done.get(item)?.grade) || termCodes.includes(item))) return false;
-      if (selected.get(code).reasons.has('Capstone') && [...pending].some(item => item !== code && majorUsed.has(item) && !selected.get(item).reasons.has('Capstone') && courseNumber(item) < 400 && !termCodes.includes(item))) return false;
-      return true;
-    }
     for (const code of candidates) {
       if (batch.includes(code) || !timing(code, label)) continue;
       if (capstoneTerm.get(code) && orderedTerm(label) < orderedTerm(capstoneTerm.get(code))) continue;
@@ -363,28 +357,68 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
       if (code === 'JRL 335S' && major === JOURNALISM && pending.has('JRL 235S') && !batch.includes('JRL 235S')) continue;
       const amount = bundle.reduce((sum, item) => sum + credits(courses.get(item)), 0);
       const termLimit = season === 'Summer' ? Math.min(9, Number(limit)) : Number(limit);
-      if (usedCredits + amount > termLimit || !bundle.every(item => timing(item, label) && ready(item, [...batch, ...bundle]))) continue;
+      if (usedCredits + amount > termLimit || !bundle.every(item => timing(item, label) && ready(item, [...batch, ...bundle], done, [...pending]))) continue;
       if (concurrent.length && !concurrent.some(item => batch.includes(item) || bundle.includes(item) || done.has(item))) continue;
       usedCredits += amount;
       batch.push(...bundle);
     }
     if (!batch.length) continue;
-    const entries = batch.map(code => ({ code, reason: [...selected.get(code).reasons].join(' + '), credits: credits(courses.get(code)), observed: (history.get(code) || []).some(row => row.season === season), companion: !!courses.get(code).companion }));
-    schedule.push({ label, credits: usedCredits, entries });
     for (const code of batch) { pending.delete(code); done.set(code, plannedGrade); scheduleByCode.set(code, label); }
   }
+  const capstone = [...selected.keys()].find(code => selected.get(code).reasons.has('Capstone')) || (selected.has('MDIA 485S') ? 'MDIA 485S' : '');
+  const trackCodes = rows.filter(row => tracks.includes(row.track) && row.code && selected.has(row.code)).map(row => row.code);
+  const trackSkills = tracks.flatMap(track => trackCodes.filter(code => rows.some(row => row.track === track && row.code === code)));
+  const skills = [...new Set([...(capstoneSkills[capstone] || []), ...([IMC, MULTIDISCIPLINARY].includes(major) ? trackSkills : [])])]
+    .filter(code => selected.has(code) && !cleared(code) && code !== capstone);
+  let placement = new Map(scheduleByCode);
+  function valid(plan) {
+    const byTerm = new Map();
+    for (const [code, label] of plan) byTerm.set(label, [...(byTerm.get(label) || []), code]);
+    const finished = new Map(prior);
+    const waiting = new Set(plan.keys());
+    for (const label of calendar) {
+      const codes = byTerm.get(label) || [];
+      if (!codes.every(code => timing(code, label) && ready(code, codes, finished, [...waiting]))) return false;
+      for (const code of codes) { finished.set(code, plannedGrade); waiting.delete(code); }
+    }
+    return true;
+  }
+  if (pace && placement.size) {
+    const dependencies = [...placement.keys()].flatMap(code => [...(knownRule(courses.get(code)).match(codePattern) || []), upcomingPrerequisites[code]?.code]
+      .filter(item => item && item !== 'MDIA 101' && placement.has(item)).map(item => [code, item]));
+    const peak = new Map(schedule.map(term => [term.label, term.credits]));
+    placement = buildTowardCapstone({ placement, terms: calendar, credits: code => credits(courses.get(code)), valid, capstone,
+      termLimit: label => Math.max(peak.get(label) || 0, label.startsWith('Summer') ? Math.min(9, Number(limit)) : Number(limit)),
+      capstoneTerm: placement.get(capstone) || capstoneTarget || calendar.at(-1), skills, minors: new Set(minorCodes), dependencies });
+  }
+  scheduleByCode.clear();
+  for (const [code, label] of placement) scheduleByCode.set(code, label);
+  const interestReason = code => {
+    const match = [first, second].find(item => item?.courses.includes(code));
+    return match ? `Chosen for your interest in ${match.label.charAt(0).toLowerCase() === match.label.charAt(0) || /^(PR|TV)\b/.test(match.label) ? match.label : match.label.charAt(0).toLowerCase() + match.label.slice(1)}.` : '';
+  };
+  const chosenElectives = new Set(electiveChoices.map(choice => choice.code));
+  schedule = calendar.map(label => {
+    const season = label.split(' ')[0];
+    const codes = [...placement].filter(([, term]) => term === label).map(([code]) => code).sort((a, b) => courseNumber(a) - courseNumber(b) || a.localeCompare(b));
+    const entries = codes.map(code => {
+      const why = [chosenElectives.has(code) ? interestReason(code) : '', skills.includes(code) ? `Builds skills for your capstone, ${capstone}.` : ''].filter(Boolean).join(' ');
+      return { code, reason: [...selected.get(code).reasons].join(' + '), why, credits: credits(courses.get(code)), observed: (history.get(code) || []).some(row => row.season === season), companion: !!courses.get(code).companion };
+    });
+    return { label, credits: entries.reduce((sum, entry) => sum + entry.credits, 0), entries };
+  }).filter(term => term.entries.length);
   for (const code of pending) {
     const course = courses.get(code);
-    const rule = evaluatePrerequisite(knownRule(course, major), done);
+    const rule = evaluatePrerequisite(knownRule(course), done);
     let reason = rule.kind === 'clear' ? `No available placement by ${target}. Check section timing or available credits.` : `Check prerequisite or enrollment rule: ${course.prerequisites}`;
     if (code === 'JRL 235S' && major === JOURNALISM) reason = 'Plan JRL 235S and JRL 335S in the same term. If JRL 335S is already completed, ask your advisor about the concurrent requirement.';
-    if (code === 'MDIA 485S') reason = 'Confirm MDIA 119 or JRL 119 and departmental approval with your advisor. Those prerequisite courses are outside the named-course list.';
+    if (code === 'MDIA 485S') reason = 'The course entry requires MDIA 119 or JRL 119 (3 credits) and departmental approval, but the major requirements do not list either course. Ask your advisor whether you need it before the capstone.';
     review.set(code, { code, reason, prerequisites: course.prerequisites });
   }
   for (const term of schedule) for (const entry of term.entries) {
     const course = courses.get(entry.code);
     entry.prerequisites = course.prerequisites;
-    const base = knownRule(course, major);
+    const base = knownRule(course);
     const concurrent = corequisite(entry.code, major);
     const upcoming = upcomingPrerequisites[entry.code]?.code;
     const linked = [...new Set([...(base.match(codePattern) || []), ...concurrent, ...(upcoming ? [upcoming] : [])])];
@@ -408,13 +442,25 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
       }
     }
   }
+  const confirmations = [];
+  for (const term of schedule) for (const entry of term.entries) {
+    const course = courses.get(entry.code);
+    const match = equivalentFor(entry.code);
+    if (match && evaluatePrerequisite(course.prerequisites, prior).kind !== 'clear') confirmations.push({ code: entry.code,
+      message: `Confirm that ${match.accepts} meets the ${match.published} prerequisite. ${match.evidence}` });
+    const limit = enrollmentLimit(course);
+    if (limit && limit !== minor) confirmations.push({ code: entry.code,
+      message: `The course entry limits enrollment to ${limit} minors, although this major also lists it. Ask your advisor how majors enroll.` });
+  }
+  for (const item of confirmations) for (const term of schedule) for (const entry of term.entries) if (entry.code === item.code) entry.confirm = item.message;
+  if (major === JOURNALISM && ['video', 'television'].includes(focus)) notes.push('Video and audio and Television share the Broadcast and Audio pathway, so their course choices are the same under the current catalog.');
   if (review.size) notes.push('Resolve the courses listed for review before relying on this sequence for graduation timing.');
   if (selected.has('JRL 440S')) notes.push('Verify the Documentary Storytelling prerequisite with an advisor. Its catalog entry contains an unmatched parenthesis, and the example sequence uses the preparation courses named in the entry.');
   notes.push('Scheduled courses assume successful completion of earlier terms and any required minimum grades. Verify credit overlap and graduation clearance in DegreeWorks.');
   const electiveOptions = electiveChoices.map(choice => ({ ...choice, term: scheduleByCode.get(choice.code),
     options: choice.options.filter(code => code === choice.code || !majorUsed.has(code) && !minorUsed.has(code) && viable(code)),
   }));
-  return { pathway: pathway ? journalismPathways[pathway].title : '', pathwayKey: pathway, recommendedPathway, tracks, schedule, notes, review: [...review.values()], gaps,
-    electiveOptions, minor: minorEligible ? minor : outsideMinor ? OUTSIDE : '', minorNeedsReview, last,
+  return { pathway: pathway ? journalismPathways[pathway].title : '', pathwayKey: pathway, recommendedPathway, tracks, schedule, notes, confirmations, review: [...review.values()], gaps,
+    electiveOptions, minor: minorEligible ? minor : outsideMinor ? OUTSIDE : '', minorNeedsReview, last, capstone, skills,
     completed: [...selected.values()].filter(row => row.completed).map(row => row.code) };
 }

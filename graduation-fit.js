@@ -21,9 +21,15 @@ export function fitGraduation(input, completedSlots, earnedElectives) {
     if (seen.has(key)) continue;
     seen.add(key);
     const variantInput = { ...input, ...variant };
-    const result = recommendStudy(variantInput);
+    let result = recommendStudy(variantInput);
     if (!result) return null;
-    const degree = fullDegreePlan({ advice: variantInput, recommendation: result, courses: input.courses, completedSlots, earnedElectives });
+    const complete = recommendation => fullDegreePlan({ advice: variantInput, recommendation, courses: input.courses, completedSlots, earnedElectives });
+    let degree = complete(result);
+    if (degree.unplacedCredits) {
+      const plain = recommendStudy({ ...variantInput, pace: false });
+      const alternative = complete(plain);
+      if (alternative.unplacedCredits < degree.unplacedCredits) [result, degree] = [plain, alternative];
+    }
     const changes = [];
     if (!base.summer && variant.summer && degree.terms.some(term => term.label.startsWith('Summer'))) changes.push('Uses summer coursework');
     if (degree.terms.some(term => !term.label.startsWith('Summer') && term.credits > base.totalLimit)) {
@@ -35,7 +41,8 @@ export function fitGraduation(input, completedSlots, earnedElectives) {
     const attempt = { ...result, degree, changes };
     const issue = degree.unplacedCredits + (degree.reserved * 2) + (result.minorNeedsReview ? 1 : 0);
     if (!best || issue < best.issue || (issue === best.issue && changes.length < best.result.changes.length)) best = { issue, result: attempt };
-    if (!issue) return attempt;
+    // The MDIA 485S hold comes from the catalog, so another term arrangement cannot clear it.
+    if (!issue || degree.status === 'hold' && result.review.every(item => item.code === 'MDIA 485S')) return attempt;
   }
   return best?.result || null;
 }
