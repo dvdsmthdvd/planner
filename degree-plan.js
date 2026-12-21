@@ -7,6 +7,7 @@ const MDMS = 'Multidisciplinary Media Studies, B.A.';
 const SPORTS = 'Sports and Adventure Media, B.S.J.';
 
 export const upcomingPrerequisites = {
+  'MDIA 340S': { code: 'JRL 235S', label: 'JRL 235S (Video Editing) before MDIA 340S', status: 'Planned prerequisite. Effective term pending.' },
   'JRL 318S': { code: 'MDIA 225S', label: 'MDIA 225S before JRL 318S', status: 'Planned prerequisite. Effective term pending.' },
   'JRL 319S': { code: 'MDIA 225S', label: 'MDIA 225S before JRL 319S', status: 'Planned prerequisite. Effective term pending.' },
   'JRL 420S': { code: 'JRL 335S', label: 'JRL 335S (Video and Audio News Writing) before JRL 420S', status: 'Planned prerequisite. Effective term pending.' },
@@ -14,7 +15,6 @@ export const upcomingPrerequisites = {
 };
 
 export function plannedPrerequisiteText(code) {
-  if (code === 'MDIA 340S') return 'Planned prerequisite JRL 315S. Effective term pending.';
   const change = upcomingPrerequisites[code];
   return change ? `${change.label}. ${change.status}` : '';
 }
@@ -65,7 +65,8 @@ export function degreeSlots(major, minor, namedCodes) {
     gen.splice(2, 1, ['gef2a', 'GEF 2 · Science and Technology, first slot', 3, 1], ['gef2b', 'GEF 2 · Science and Technology, second slot', 3, 2]);
   }
   if (major === MDMS && !focusByMinor) gen.push(...FOCUS);
-  if (!isBSJ) for (const [index, slot] of gen.entries()) if (slot[0] === 'gef2a') gen[index] = [slot[0], slot[1], slot[2], 0];
+  // The four-credit science slot fits best in the first term. Starting it later can push another GEF into junior year.
+  for (const [index, slot] of gen.entries()) if (slot[0] === 'gef2a') gen[index] = [slot[0], slot[1], slot[2], 0];
   const context = isBSJ ? [...COMMON_BSJ, ...(isSports ? SPORTS_CONTEXT : BSJ_CONTEXT)] : [];
   const minorSlots = (isBSJ && minor !== 'Sport Communication') || minor === 'outside-reed' ? Array.from({ length: 5 }, (_, index) =>
     [`minor-${index + 1}`, `Outside-Reed minor, slot ${index + 1}`, 3, index + 2]) : [];

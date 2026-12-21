@@ -23,6 +23,9 @@ const series = [
 // Gateway courses open the rest of the major, so they belong in the first three terms.
 const gateways = new Set(['MDIA 215S', 'ADPR 215', 'IMC 215', 'MDIA 225S']);
 
+// Video editing belongs near the video courses that use it, no earlier than sophomore spring in a four-year plan.
+const videoSkills = new Set(['JRL 235S', 'JRL 237S']);
+
 const level = code => Math.floor(Number(code.match(/\d{3}/)[0]) / 100) * 100;
 
 export function upperDivisionStart(termCount) {
@@ -49,6 +52,7 @@ export function buildTowardCapstone({ placement, terms, credits, termLimit, vali
       loads.set(label, (loads.get(label) || 0) + credits(code));
       if (minors.has(code)) minorLoads.set(label, (minorLoads.get(label) || 0) + 1);
       if (code === capstone) continue;
+      if (videoSkills.has(code)) total += Math.max(0, upper - 1 - term) * 15;
       if (level(code) >= 300) total += Math.max(0, upper - term) * 10;
       if (level(code) >= 400) total += Math.max(0, upper + 1 - term) * 3;
       if (rank.has(code)) {

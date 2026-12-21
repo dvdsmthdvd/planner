@@ -26,7 +26,7 @@ export function prerequisiteMap(prerequisites, code, journalism) {
   if (code === 'JRL 235S' && journalism) {
     concurrent = { expression: { code: 'JRL 335S' }, label: 'Same term for the Journalism major' };
   }
-  const planned = upcomingPrerequisites[code]?.code || (code === 'MDIA 340S' ? 'JRL 315S' : '');
+  const planned = upcomingPrerequisites[code]?.code || '';
   const references = !before ? courseCodes(raw).filter(item => item !== concurrent?.expression?.code) : [];
   const links = [];
   function visit(node, kind) {
