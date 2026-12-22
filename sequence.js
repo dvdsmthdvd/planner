@@ -88,10 +88,7 @@ export function buildTowardCapstone({ placement, terms, credits, termLimit, vali
 
   let current = new Map(placement);
   let best = cost(current);
-  // Paired courses move together.
-  const units = [];
-  const paired = plan => plan.has('JRL 235S') && plan.has('JRL 335S') && plan.get('JRL 235S') === plan.get('JRL 335S');
-  for (const code of current.keys()) if (code !== capstone && !(code === 'JRL 235S' && paired(current))) units.push(code === 'JRL 335S' && paired(current) ? [code, 'JRL 235S'] : [code]);
+  const units = [...current.keys()].filter(code => code !== capstone).map(code => [code]);
   for (let round = 0; round < 80; round++) {
     const options = [];
     const consider = changes => {

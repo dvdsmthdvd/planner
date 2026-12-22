@@ -95,7 +95,6 @@ function termsFrom(start, summer, target) {
 }
 
 function corequisite(code, major) {
-  if (code === 'JRL 235S' && major === JOURNALISM) return ['JRL 335S'];
   if (code === 'JRL 380S') return ['JRL 235S', 'JRL 488'];
   return [];
 }
@@ -251,9 +250,7 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
   }
   if (majorRows.some(row => /^select two upper-division/i.test(row.rule))) {
     const eligible = allCodes.filter(code => /^(JRL|MDIA) /.test(code) && courseNumber(code) >= 300 && !capstoneCodes.has(code) && credits(courses.get(code)) === 3);
-    // JRL 235S must be taken with JRL 335S, so count JRL 335S here when a chosen course needs JRL 235S.
-    const needsPair = majorUsed.has('MDIA 340S') || Object.entries(electives).some(([id, code]) => id.startsWith('pathway-') && code === 'MDIA 340S');
-    const tier = code => (cleared(code) ? 8 : 0) + ((code === 'JRL 335S' && (needsPair || pathway !== 'creative')) ? 4 : 0) + (pathwayOptions.includes(code) ? 2 : 0) + (viable(code) ? 1 : 0);
+    const tier = code => (cleared(code) ? 8 : 0) + ((code === 'JRL 335S' && pathway !== 'creative') ? 4 : 0) + (pathwayOptions.includes(code) ? 2 : 0) + (viable(code) ? 1 : 0);
     const options = eligible.sort((a, b) => tier(b) - tier(a) || byScore(a, b));
     choose(options, majorUsed, 2, 'Journalism elective', { choiceKey: 'pathway' });
   }
@@ -343,7 +340,6 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
     const upcoming = upcomingPrerequisites[code]?.code;
     if (upcoming && !passingGrades.has(done.get(upcoming)?.grade)) return false;
     const concurrent = corequisite(code, major);
-    if (code === 'JRL 235S' && major === JOURNALISM && !termCodes.includes('JRL 335S')) return false;
     if (concurrent.length && !concurrent.some(item => done.has(item) && passingGrades.has(done.get(item)?.grade) || termCodes.includes(item))) return false;
     if (selected.get(code).reasons.has('Capstone') && waiting.some(item => item !== code && majorUsed.has(item) && !selected.get(item).reasons.has('Capstone') && courseNumber(item) < 400 && !termCodes.includes(item))) return false;
     return true;
@@ -363,8 +359,7 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
       if (minorCodes.includes(code) && batch.some(item => minorCodes.includes(item))) continue;
       if (!compact && advancedStart && !minorUsed.has(code) && !capstoneTerm.has(code) && courseNumber(code) >= 400 && orderedTerm(label) < orderedTerm(advancedStart)) continue;
       const concurrent = corequisite(code, major);
-      const bundle = code === 'JRL 235S' && major === JOURNALISM && pending.has('JRL 335S') && !batch.includes('JRL 335S') ? [code, 'JRL 335S'] : [code];
-      if (code === 'JRL 335S' && major === JOURNALISM && pending.has('JRL 235S') && !batch.includes('JRL 235S')) continue;
+      const bundle = [code];
       const amount = bundle.reduce((sum, item) => sum + credits(courses.get(item)), 0);
       const termLimit = season === 'Summer' ? Math.min(9, Number(limit)) : Number(limit);
       if (usedCredits + amount > termLimit || !bundle.every(item => timing(item, label) && ready(item, [...batch, ...bundle], done, [...pending]))) continue;
@@ -421,7 +416,6 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
     const course = courses.get(code);
     const rule = evaluatePrerequisite(knownRule(course), done);
     let reason = rule.kind === 'clear' ? `No available placement by ${target}. Check section timing or available credits.` : `Check prerequisite or enrollment rule: ${course.prerequisites}`;
-    if (code === 'JRL 235S' && major === JOURNALISM) reason = 'Plan JRL 235S and JRL 335S in the same term. If JRL 335S is already completed, ask your advisor about the concurrent requirement.';
     if (code === 'MDIA 485S') reason = 'The course entry requires MDIA 119 or JRL 119 (3 credits) and departmental approval, but the major requirements do not list either course. Ask your advisor whether you need it before the capstone.';
     review.set(code, { code, reason, prerequisites: course.prerequisites });
   }
@@ -435,7 +429,7 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
     const earlier = linked.filter(code => cleared(code) || (prior.has(code) && !scheduleByCode.has(code)) || (scheduleByCode.has(code) && (orderedTerm(scheduleByCode.get(code)) < orderedTerm(term.label) || concurrent.includes(code))));
     entry.preparation = earlier.map(code => ({ code, term: scheduleByCode.get(code) || 'Completed', concurrent: scheduleByCode.get(code) === term.label }));
     entry.plannedPrerequisites = plannedPrerequisiteText(entry.code);
-    if (entry.code === 'JRL 235S' && major === JOURNALISM) entry.concurrentRule = 'The Journalism major pairs JRL 235S with JRL 335S in the same term.';
+    if (entry.code === 'JRL 235S' && major === JOURNALISM) entry.concurrentRule = 'Planned change: JRL 235S can be taken without JRL 335S. The current catalog pairs them, so check with your advisor until the change takes effect.';
     if (entry.code === 'JRL 440S' || entry.code === 'ADPR 439') entry.checkCatalog = true;
   }
   const last = schedule.at(-1)?.label;
