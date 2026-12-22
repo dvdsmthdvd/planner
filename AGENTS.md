@@ -16,7 +16,8 @@ This repository is the main copy of the student planner. Start from the latest `
 - Build toward the capstone with skills that are relevant to it. A student should not learn video editing and then wait three years to use it.
 - Do not fill the Journalism skills requirement with 1-credit classes. One 3-credit course can meet it.
 - Elective menus list every course in the planner that the catalog allows. Pathways suggest courses and never limit the choice.
-- JRL 235S comes before MDIA 340S. JRL 235S does not need JRL 335S in the same term. Both are planned changes, so students see a note.
+- JRL 235S or JRL 315S comes before MDIA 340S. Wherever JRL 235S is a prerequisite (also JRL 380S and JRL 386S), JRL 315S is accepted too. JRL 315S is proposed, so plans schedule JRL 235S until it is in the catalog.
+- JRL 235S does not need JRL 335S in the same term. These are planned changes, so students see a note.
 
 ## Making changes
 

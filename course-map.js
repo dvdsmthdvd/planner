@@ -121,7 +121,7 @@ export function mountCourseMap(root, { program, rows, courses, history, selectio
         ${incoming.some(edge => edge.kind === 'required') ? `<span>Take first ${escape(codes(incoming.filter(edge => edge.kind === 'required').map(edge => edge.from)))}</span>` : ''}
         ${incoming.some(edge => edge.kind === 'alternative') ? `<span>Prerequisite options ${escape(codes(incoming.filter(edge => edge.kind === 'alternative').map(edge => edge.from)))}</span>` : ''}
         ${incoming.some(edge => edge.kind === 'concurrent') ? `<span>Concurrent rule ${escape(codes(incoming.filter(edge => edge.kind === 'concurrent').map(edge => edge.from)))}</span>` : ''}
-        ${incoming.some(edge => edge.kind === 'planned') ? `<span>Planned prerequisite ${escape(codes(incoming.filter(edge => edge.kind === 'planned').map(edge => edge.from)))}</span>` : ''}
+        ${plannedPrerequisiteText(node.code) ? `<span>${escape(plannedPrerequisiteText(node.code))}</span>` : ''}
         ${outgoing.length ? `<span>Referenced by ${escape(codes(outgoing.map(edge => edge.to)))}</span>` : ''}
         </p></div>`;
     }).join('')}</section>`;
@@ -182,7 +182,7 @@ export function mountCourseMap(root, { program, rows, courses, history, selectio
       <p class="tiny">${isPathway(selection.highlight) ? 'These electives are suggested for this advising pathway. Other upper-division JRL or MDIA courses also count.' : 'Courses in this track or emphasis are highlighted below.'}</p>${emphasis.pathway ? `<div class="map-pathway-codes">${emphasis.pathway.courses.map(item => item.pending ? `<span class="code">${escape(item.code)} · Proposed</span>` : courseLink(item.code)).join('')}</div>` : ''}</div>
       ${isPathway(selection.highlight) && usePathway ? '<button type="button" class="btn" data-map-plan>Use pathway in My plan</button>' : ''}</div>` : '';
     if (!node) { inspector.innerHTML = '<p>No named courses are listed for this program.</p>'; return; }
-    const { before, concurrent, planned, references } = node.rules;
+    const { before, concurrent, references } = node.rules;
     const usual = [...usualSeasons(history.get(node.code) || [])];
     const outgoing = linkList(node, true);
     inspector.innerHTML = `<div class="map-detail-head"><span class="code">${escape(node.code)}</span><h3>${escape(node.title)}</h3>
@@ -192,7 +192,7 @@ export function mountCourseMap(root, { program, rows, courses, history, selectio
       ${before ? printTree(before.expression) + (before.minimum ? `<p class="tiny">Minimum grade ${escape(before.minimum)}</p>` : '') :
         `<p class="tiny">${node.raw === 'None listed' ? 'No course prerequisite listed.' : 'See the published rule below.'}</p>`}
       ${concurrent ? `<h4>${escape(concurrent.label)}</h4>${printTree(concurrent.expression)}` : ''}
-      ${planned ? `<p class="map-planned-note">${escape(plannedPrerequisiteText(node.code))}</p>` : ''}
+      ${plannedPrerequisiteText(node.code) ? `<p class="map-planned-note">${escape(plannedPrerequisiteText(node.code))}</p>` : ''}
       ${references.length ? `<h4>Referenced in the published rule</h4><div class="map-pathway-codes">${references.map(courseLink).join('')}</div>` : ''}
       <h4>Published prerequisites</h4><p class="tiny">${escape(node.raw || 'Check the course catalog.')}</p>
       <h4>Courses this can unlock</h4>${outgoing.length ? `<ul class="map-unlocks">${outgoing.map(edge => `<li>${courseLink(edge.to)} <span>${escape(edgeLabels[edge.kind])}</span></li>`).join('')}</ul>` : '<p class="tiny">No mapped course lists this course as a prerequisite.</p>'}

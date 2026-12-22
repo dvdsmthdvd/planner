@@ -1,5 +1,5 @@
 import { evaluatePrerequisite, orderedTerm } from './planning.js';
-import { courseCredits as credits, plannedPrerequisiteText, upcomingPrerequisites } from './degree-plan.js';
+import { courseCredits as credits, plannedPrerequisiteText, upcomingCodes, upcomingPrerequisites } from './degree-plan.js';
 import { enrollmentLimit, equivalentFor, planningRule } from './catalog-rules.js';
 import { buildTowardCapstone, capstoneSkills } from './sequence.js';
 import { journalismPathways, recommendedJournalismPathway } from './journalism-pathways.js';
@@ -95,7 +95,7 @@ function termsFrom(start, summer, target) {
 }
 
 function corequisite(code, major) {
-  if (code === 'JRL 380S') return ['JRL 235S', 'JRL 488'];
+  if (code === 'JRL 380S') return ['JRL 235S', 'JRL 315S', 'JRL 488'];
   return [];
 }
 
@@ -281,7 +281,7 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
     const course = courses.get(code);
     if (cleared(code)) return;
     const upcoming = upcomingPrerequisites[code]?.code;
-    if (upcoming && !cleared(upcoming) && add(upcoming, `Preparation for ${code}`)) prepare(upcoming);
+    if (upcoming && !upcomingCodes(code).some(cleared) && add(upcoming, `Preparation for ${code}`)) prepare(upcoming);
     const rule = knownRule(course);
     const fixed = [...selected.keys()].filter(item => item !== code);
     const candidates = [...new Set(rule.match(codePattern) || [])].filter(item => courses.has(item) && item !== code && !fixed.includes(item)).sort(byScore);
@@ -338,7 +338,7 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
     const rule = evaluatePrerequisite(knownRule(course), done);
     if (rule.kind !== 'clear') return false;
     const upcoming = upcomingPrerequisites[code]?.code;
-    if (upcoming && !passingGrades.has(done.get(upcoming)?.grade)) return false;
+    if (upcoming && !upcomingCodes(code).some(item => passingGrades.has(done.get(item)?.grade))) return false;
     const concurrent = corequisite(code, major);
     if (concurrent.length && !concurrent.some(item => done.has(item) && passingGrades.has(done.get(item)?.grade) || termCodes.includes(item))) return false;
     if (selected.get(code).reasons.has('Capstone') && waiting.some(item => item !== code && majorUsed.has(item) && !selected.get(item).reasons.has('Capstone') && courseNumber(item) < 400 && !termCodes.includes(item))) return false;
@@ -424,8 +424,7 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
     entry.prerequisites = course.prerequisites;
     const base = knownRule(course);
     const concurrent = corequisite(entry.code, major);
-    const upcoming = upcomingPrerequisites[entry.code]?.code;
-    const linked = [...new Set([...(base.match(codePattern) || []), ...concurrent, ...(upcoming ? [upcoming] : [])])];
+    const linked = [...new Set([...(base.match(codePattern) || []), ...concurrent, ...upcomingCodes(entry.code)])];
     const earlier = linked.filter(code => cleared(code) || (prior.has(code) && !scheduleByCode.has(code)) || (scheduleByCode.has(code) && (orderedTerm(scheduleByCode.get(code)) < orderedTerm(term.label) || concurrent.includes(code))));
     entry.preparation = earlier.map(code => ({ code, term: scheduleByCode.get(code) || 'Completed', concurrent: scheduleByCode.get(code) === term.label }));
     entry.plannedPrerequisites = plannedPrerequisiteText(entry.code);

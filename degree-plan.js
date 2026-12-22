@@ -7,14 +7,23 @@ const MDMS = 'Multidisciplinary Media Studies, B.A.';
 const SPORTS = 'Sports and Adventure Media, B.S.J.';
 
 export const upcomingPrerequisites = {
-  'MDIA 340S': { code: 'JRL 235S', label: 'JRL 235S (Video Editing) before MDIA 340S', status: 'Planned prerequisite. Effective term pending.' },
+  'MDIA 340S': { code: 'JRL 235S', alternatives: ['JRL 315S'], label: 'JRL 235S or JRL 315S before MDIA 340S', status: 'Planned prerequisite. Effective term pending.' },
   'JRL 318S': { code: 'MDIA 225S', label: 'MDIA 225S before JRL 318S', status: 'Planned prerequisite. Effective term pending.' },
   'JRL 319S': { code: 'MDIA 225S', label: 'MDIA 225S before JRL 319S', status: 'Planned prerequisite. Effective term pending.' },
   'JRL 420S': { code: 'JRL 335S', label: 'JRL 335S (Video and Audio News Writing) before JRL 420S', status: 'Planned prerequisite. Effective term pending.' },
   'JRL 426S': { code: 'JRL 335S', label: 'JRL 335S (Video and Audio News Writing) before JRL 426S', status: 'Planned prerequisite. Effective term pending.' },
 };
 
+// Courses whose published rule already names JRL 235S. JRL 315S is a planned alternative.
+const plannedAlternatives = {
+  'JRL 380S': 'JRL 235S or JRL 315S before or in the same term as JRL 380S (JRL 488 also counts)',
+  'JRL 386S': 'JRL 235S or JRL 315S before JRL 386S (JRL 488 also counts)',
+};
+
+export const upcomingCodes = code => upcomingPrerequisites[code] ? [upcomingPrerequisites[code].code, ...(upcomingPrerequisites[code].alternatives || [])] : [];
+
 export function plannedPrerequisiteText(code) {
+  if (plannedAlternatives[code]) return `${plannedAlternatives[code]}. Planned prerequisite. Effective term pending.`;
   const change = upcomingPrerequisites[code];
   return change ? `${change.label}. ${change.status}` : '';
 }

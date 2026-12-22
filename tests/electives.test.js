@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { all, build, courses, JOURNALISM, named, picks } from './helpers.js';
+import { plannedPrerequisiteText } from '../degree-plan.js';
 import { interestsFor } from '../recommendations.js';
 
 const journalism = interestsFor(JOURNALISM).map(([key]) => key);
@@ -52,4 +53,23 @@ test('interests lead to relevant, explained choices', () => {
   assert.ok(!creative.some(row => row.code === 'JRL 325S'));
   const sports = all.filter(row => row.major.startsWith('Sports')).map(row => row.plan.electiveOptions.filter(choice => /elective/i.test(choice.label)).map(choice => choice.code).sort().join());
   assert.equal(new Set(sports).size, sports.length);
+});
+
+test('JRL 235S or JRL 315S is listed and accepted wherever JRL 235S is a prerequisite', () => {
+  const listed = [...courses.values()].filter(course => /JRL 235S/.test(course.prerequisites)).map(course => course.code);
+  assert.deepEqual(listed.sort(), ['JRL 380S', 'JRL 386S'], 'review the planned text when the catalog changes');
+  for (const code of ['MDIA 340S', ...listed]) {
+    assert.match(plannedPrerequisiteText(code), /^JRL 235S or JRL 315S /);
+    assert.match(plannedPrerequisiteText(code), /Planned prerequisite/);
+    assert.ok(!/JRL 315S/.test(courses.get(code).prerequisites), 'published text stays as the catalog has it');
+  }
+  const completed = [{ code: 'JRL 315S', grade: 'B' }];
+  for (const [major, primary, code] of [[JOURNALISM, 'television', 'MDIA 340S'], [JOURNALISM, 'television', 'JRL 386S'], ['Sports and Adventure Media, B.S.J.', 'adventureVideo', 'JRL 380S']]) {
+    assert.ok(named(build({ major, primary })).includes('JRL 235S'), 'JRL 235S is scheduled by default');
+    const plan = build({ major, primary, completed });
+    const entry = plan.schedule.flatMap(term => term.entries).find(row => row.code === code);
+    assert.ok(entry.preparation.some(item => item.code === 'JRL 315S'), code);
+    assert.equal(plan.degree.earned, 0);
+    if (major === JOURNALISM) assert.ok(!named(plan).includes('JRL 235S'));
+  }
 });

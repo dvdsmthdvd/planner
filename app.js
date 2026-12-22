@@ -1,6 +1,6 @@
 import { evaluatePrerequisite, orderedTerm } from './planning.js';
 import { interestsFor, normalizeInterest, JOURNALISM, minorOptions } from './recommendations.js';
-import { courseCredits, degreeSlots, plannedPrerequisiteText, upcomingPrerequisites } from './degree-plan.js';
+import { courseCredits, degreeSlots, plannedPrerequisiteText, upcomingCodes } from './degree-plan.js';
 import { fitGraduation } from './graduation-fit.js';
 import { OFFERING_LABEL, programSections, usualSeasons } from './program-layout.js';
 import { journalismPathways } from './journalism-pathways.js';
@@ -369,10 +369,11 @@ function renderPlanner() {
       savedChecks.set(`${term}/${row.code}`, check.kind === 'clear' ? '' : check.message);
       const seen = (history.get(row.code) || []).some(offering => offering.season === term.split(' ')[0]);
       const advisory = !course ? 'This course is no longer listed in a current program.' : course.companion ? 'Check the WVU schedule for this course.' : seen ? 'STAR shows a previous listing in this season.' : 'STAR shows no previous listing in this season.';
-      const upcoming = upcomingPrerequisites[row.code]?.code;
-      const requiredTerm = savedCourseTerms.get(upcoming);
-      const recorded = state.plan.completed.some(item => item.code === upcoming && /^[ABC]/.test(item.grade));
-      const upcomingMessage = upcoming && (requiredTerm && orderedTerm(requiredTerm) < orderedTerm(term) ? `${upcoming} precedes this course in ${requiredTerm}.` : recorded ? `${upcoming} is recorded as completed.` : `Place ${upcoming} in an earlier term for the planned requirement.`);
+      const accepted = upcomingCodes(row.code);
+      const upcoming = accepted.join(' or ');
+      const earlier = accepted.find(code => savedCourseTerms.has(code) && orderedTerm(savedCourseTerms.get(code)) < orderedTerm(term));
+      const recorded = accepted.find(code => state.plan.completed.some(item => item.code === code && /^[ABC]/.test(item.grade)));
+      const upcomingMessage = upcoming && (earlier ? `${earlier} precedes this course in ${savedCourseTerms.get(earlier)}.` : recorded ? `${recorded} is recorded as completed.` : `Place ${upcoming} in an earlier term for the planned requirement.`);
       const planned = upcomingMessage ? `${upcomingMessage} Effective term pending.` : plannedPrerequisiteText(row.code);
       return `<div class="plan-row"><div><strong>${html(row.code)}${course ? ` · ${html(course.title)}` : ''}</strong><small class="${check.kind === 'clear' ? 'muted' : 'course-check'}">${html(check.message)} ${advisory}</small>${planned ? `<small class="course-check">${html(planned)}</small>` : ''}</div><button class="btn" data-remove="${index}" data-term="${html(term)}">Remove</button></div>`;
     }).join('');
@@ -386,7 +387,7 @@ function renderPlanner() {
   app.innerHTML = heading('My course plan', 'Get a recommended sequence, then adjust it around your completed courses and goals. Your plan is saved in this browser.') + recommendationMarkup(result) +
     `<div class="split"><div><section class="panel pad"><h2>Add a term</h2><form id="add-term" class="inline"><label>Season<select name="season">${['Spring','Maymester','Summer','Fall','Winter'].map(s => option(s,s,'Fall')).join('')}</select></label><label>Year<input name="year" type="number" min="2024" max="2050" value="2027" required></label><button class="btn primary">Add term</button></form>${planFilters}</section>${saved.length ? `<section class="panel pad"><h2>Your saved plan</h2><p class="tiny">${savedCredits} credits across ${saved.length} ${saved.length === 1 ? 'term' : 'terms'}. Downloads include your own changes.</p><div class="plan-actions">${exportButtons('saved')}</div></section>` : ''}${blocks}</div>
     <section class="panel pad"><h2>Completed courses</h2><form id="add-completed" class="inline"><label>Course code<input name="code" placeholder="MDIA 101" pattern=" *[A-Za-z]{2,6} *[0-9]{3}[A-Za-z]? *" title="Use a code such as MDIA 101" required></label><label>Grade<select name="grade">${['','A+','A','A-','B+','B','B-','C+','C','C-','D+','D','D-','F'].map(g => option(g,g || 'Unspecified','')).join('')}</select></label><button class="btn primary">Record course</button></form>
-    <div class="separated">${state.plan.completed.map((row, i) => `<div class="plan-row"><span class="code">${html(row.code)}</span><div>${html(row.grade || 'Grade unspecified')}<small>${html(uses?.get(row.code) || (courses.has(row.code) || supportingCourses.has(row.code) ? 'Build a recommendation to see how this course counts.' : 'This code is not in the planner. Check it with your advisor.'))}</small></div><button class="btn" data-completed="${i}">Remove</button></div>`).join('') || '<p class="muted">Record prior coursework to check prerequisites.</p>'}</div><p class="tiny">Check section eligibility and program completion with your advisor or DegreeWorks. Future grades remain unverified.</p></section></div>`;
+    <div class="separated">${state.plan.completed.map((row, i) => `<div class="plan-row"><span class="code">${html(row.code)}</span><div>${html(row.grade || 'Grade unspecified')}<small>${html(uses?.get(row.code) || (courses.has(row.code) || supportingCourses.has(row.code) || row.code === 'JRL 315S' ? 'Build a recommendation to see how this course counts.' : 'This code is not in the planner. Check it with your advisor.'))}</small></div><button class="btn" data-completed="${i}">Remove</button></div>`).join('') || '<p class="muted">Record prior coursework to check prerequisites.</p>'}</div><p class="tiny">Check section eligibility and program completion with your advisor or DegreeWorks. Future grades remain unverified.</p></section></div>`;
   markOutdated();
 }
 

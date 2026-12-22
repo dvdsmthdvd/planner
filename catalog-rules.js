@@ -32,6 +32,8 @@ export function planningRule(course, { major, minor = '', requirements = [] } = 
   if (course.code === 'ADPR 439' && course.prerequisites.startsWith('JRL 101 or MDIA 101 and ')) return course.prerequisites.replace('JRL 101 or MDIA 101 and ', '(JRL 101 or MDIA 101) and ');
   if (byEnrollment[course.code]) return byEnrollment[course.code];
   let rule = course.prerequisites;
+  // Planned alternative set by the project owner. Students see it as a planned change.
+  if (course.code === 'JRL 386S') rule = rule.replace('JRL 235S or', 'JRL 235S or JRL 315S or');
   const match = equivalentFor(course.code);
   if (match) rule = rule.replace(new RegExp(`\\b${match.published}\\b`), `${match.published} or ${match.accepts}`);
   const limit = enrollmentLimit(course);
