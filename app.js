@@ -232,8 +232,12 @@ function recommendation() {
 }
 
 function electiveSelect(choice) {
-  const choices = [...new Set([choice.code, ...choice.options.slice(0, 5)])];
-  return `<label>${html(choice.label)}${choice.term ? ` · ${html(choice.term)}` : ''}<select data-elective-choice="${html(choice.id)}">${choices.map(code => option(code, `${code} · ${courses.get(code).title}`, choice.code)).join('')}</select></label>`;
+  const label = code => `${code} · ${courses.get(code).title}${choice.unlisted.includes(code) ? ' (no recent STAR listing)' : ''}`;
+  const suggested = choice.options.filter(code => choice.suggested.includes(code));
+  const others = choice.options.filter(code => !choice.suggested.includes(code)).sort();
+  const group = (title, codes) => codes.length ? `<optgroup label="${title}">${codes.map(code => option(code, label(code), choice.code)).join('')}</optgroup>` : '';
+  return `<label>${html(choice.label)}${choice.term ? ` · ${html(choice.term)}` : ''}<select data-elective-choice="${html(choice.id)}">${suggested.length && others.length ?
+    group('Suggested for your interest', suggested) + group('Other courses that count', others) : choice.options.map(code => option(code, label(code), choice.code)).join('')}</select></label>`;
 }
 
 function journalismPathwayMarkup(result, input) {
@@ -244,7 +248,7 @@ function journalismPathwayMarkup(result, input) {
   const selectedCodes = new Set(choices.map(choice => choice.code));
   return `<section class="elective-options journalism-pathway" aria-labelledby="journalism-pathway-title">
     <h3 id="journalism-pathway-title">How Journalism pathways work</h3>
-    <p>Pathways group electives by the kind of journalism you want to do. Choose two courses (6 credits) from your selected pathway. The Journalism core, skills requirement and capstone also apply.</p>
+    <p>Pathways group electives by the kind of journalism you want to do. The pathway sets your suggestions. You can swap in any other upper-division JRL or MDIA course under “Choose your in-school electives.”</p>
     <label>Journalism pathway<select id="journalism-pathway">${option('', `Recommended for your interest · ${auto.title}`, input.journalismPathway || '')}${Object.entries(journalismPathways).map(([key, item]) => option(key, item.title, input.journalismPathway)).join('')}</select></label>
     <h4>${html(path.title)} courses</h4>
     <ul class="pathway-courses">${path.courses.map(item => {
@@ -255,8 +259,7 @@ function journalismPathwayMarkup(result, input) {
         ${entry?.prerequisites ? `<div class="tiny"><strong>Published prerequisites</strong> ${html(entry.prerequisites)}</div>` : ''}
         ${planned ? `<div class="tiny course-check">${html(planned)}</div>` : ''}</li>`;
     }).join('')}</ul>
-    ${choices.length ? '<p class="tiny">Choose from the current courses listed above. A course already used for another requirement is excluded from the elective choices.</p>' : ''}
-    <div class="credit-fields">${choices.map(electiveSelect).join('')}</div></section>`;
+    </section>`;
 }
 
 const noMinorLabel = major => /B\.S\.J\.$/.test(major || '') ? 'Undecided (15 credits reserved)' : 'Undecided or no minor';
@@ -304,13 +307,13 @@ function recommendationMarkup(currentResult) {
   const secondary = normalizeInterest(selectedMajor, form.secondary);
   const terms = degree?.terms.map(term => `<section class="sequence-term"><header><h3>${html(term.label)}</h3><span>${term.credits} credits total</span></header><ul>${term.entries.map(entry => {
     const course = courses.get(entry.code);
-    return `<li><div class="sequence-title">${courseButton(entry.code)} <strong>${html(course.title)}</strong></div><p class="tiny">${entry.credits} credits · ${html(entry.reason)}${entry.observed ? '' : entry.companion ? ' · Check the WVU schedule' : ' · Confirm term availability'}</p>${entry.why ? `<p class="sequence-why">${html(entry.why)}</p>` : ''}<p class="sequence-rule"><strong>Published prerequisites</strong> ${html(entry.prerequisites)}</p>${entry.plannedPrerequisites ? `<p class="sequence-prep">${html(entry.plannedPrerequisites)}</p>` : ''}${entry.preparation.length ? `<p class="sequence-prep"><strong>Preparation in this plan</strong> ${entry.preparation.map(item => `${html(item.code)} (${item.concurrent ? 'same term' : html(item.term.toLowerCase() === 'completed' ? 'completed' : item.term)})`).join(', ')}</p>` : ''}${entry.concurrentRule ? `<p class="sequence-prep">${html(entry.concurrentRule)}</p>` : ''}${entry.confirm ? '<p class="sequence-prep course-check">Confirm with your advisor. See the note at the top of this plan.</p>' : ''}${entry.checkCatalog ? '<p class="sequence-prep course-check">Confirm the catalog wording with your advisor.</p>' : ''}</li>`;
+    return `<li><div class="sequence-title">${courseButton(entry.code)} <strong>${html(course.title)}</strong></div><p class="tiny">${entry.credits} ${entry.credits === 1 ? 'credit' : 'credits'} · ${html(entry.reason)}${entry.observed ? '' : entry.companion ? ' · Check the WVU schedule' : ' · Confirm term availability'}</p>${entry.why ? `<p class="sequence-why">${html(entry.why)}</p>` : ''}<p class="sequence-rule"><strong>Published prerequisites</strong> ${html(entry.prerequisites)}</p>${entry.plannedPrerequisites ? `<p class="sequence-prep">${html(entry.plannedPrerequisites)}</p>` : ''}${entry.preparation.length ? `<p class="sequence-prep"><strong>Preparation in this plan</strong> ${entry.preparation.map(item => `${html(item.code)} (${item.concurrent ? 'same term' : html(item.term.toLowerCase() === 'completed' ? 'completed' : item.term)})`).join(', ')}</p>` : ''}${entry.concurrentRule ? `<p class="sequence-prep">${html(entry.concurrentRule)}</p>` : ''}${entry.confirm ? '<p class="sequence-prep course-check">Confirm with your advisor. See the note at the top of this plan.</p>' : ''}${entry.checkCatalog ? '<p class="sequence-prep course-check">Confirm the catalog wording with your advisor.</p>' : ''}</li>`;
   }).join('')}${term.slots.map(slot => `<li class="credit-slot"><div class="sequence-title"><strong>${html(slot.title)}</strong></div><p class="tiny">${slot.credits} credits · ${html(slot.category)} slot</p>${slot.guidance ? `<p class="sequence-prep">${html(slot.guidance)}</p>` : ''}</li>`).join('')}</ul></section>`).join('') || '';
   const earnedForm = degree ? `<details class="credit-completion"${state.plan.creditEditorOpen ? ' open' : ''}><summary>Enter credits already completed outside the named courses</summary><form class="stack" id="earned-credits"><div class="credit-fields">
     <label>Other earned general elective credits<input name="elective-credits" type="number" min="0" max="120" value="${html(state.plan.earnedElectives || 0)}"></label>
     ${degree.slots.filter(slot => !slot.alsoCoveredBy).map(slot => `<label>${html(slot.title)}<input name="slot.${html(slot.id)}" type="number" min="0" max="${slot.credits}" value="${html(state.plan.completedSlots?.[slot.id] || 0)}"></label>`).join('')}</div><div><button class="btn">Apply completed credits</button></div></form></details>` : '';
-  const electives = result?.electiveOptions.filter(choice => !choice.id.startsWith('pathway-') && choice.options.length > 1) || [];
-  const electiveMarkup = electives.length ? `<section class="elective-options" aria-label="In-school elective options"><h3>Choose your other in-school electives</h3><p class="tiny">Change an elective to recalculate its prerequisites and term. Use Apply to my plan to save the updated sequence.</p><div class="credit-fields">${electives.map(electiveSelect).join('')}</div></section>` : '';
+  const electives = result?.electiveOptions.filter(choice => choice.options.length > 1) || [];
+  const electiveMarkup = electives.length ? `<section class="elective-options" aria-label="In-school elective options"><h3>Choose your in-school electives</h3><p class="tiny">Each menu lists every course in this planner that the catalog allows for that requirement. Pick a course another menu is using and the two trade places. Changing one recalculates its prerequisites and term. Use Apply to my plan to save the updated sequence.</p><div class="credit-fields">${electives.map(electiveSelect).join('')}</div></section>` : '';
   return `<section class="panel pad recommendation"><h2>Get a recommended course of study</h2>
     <p class="muted">Choose your programs and interests to see named courses and the other credit slots needed for graduation.</p>
     ${journalismPathways[fromMap] ? `<p class="notice">${html(journalismPathways[fromMap].title)} selected from the course map. Build a recommendation to place it in your plan.</p>` : ''}
@@ -399,8 +402,11 @@ document.addEventListener('change', event => {
   }
   if (event.target.dataset.electiveChoice && state.plan.advice) {
     const id = event.target.dataset.electiveChoice;
-    state.plan.advice.electives ??= {};
-    state.plan.advice.electives[id] = event.target.value;
+    const choices = recommendation().electiveOptions;
+    const before = choices.find(choice => choice.id === id).code;
+    const other = choices.find(choice => choice.id !== id && choice.code === event.target.value);
+    // Keep every current pick, so changing one menu leaves the others alone.
+    state.plan.advice.electives = { ...state.plan.advice.electives, ...Object.fromEntries(choices.map(choice => [choice.id, choice.code])), [id]: event.target.value, ...(other ? { [other.id]: before } : {}) };
     save(planKey(), state.plan);
     renderPlanner();
     document.querySelector(`[data-elective-choice="${CSS.escape(id)}"]`)?.focus();

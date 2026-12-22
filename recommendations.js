@@ -183,7 +183,8 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
       const code = choiceKey && options.includes(electives[id]) ? electives[id] : defaultCode;
       const amount = creditTarget ? credits(courses.get(code)) : 1;
       if (add(code, reason, used)) filled += amount;
-      if (choiceKey) electiveChoices.push({ id, label: count > 1 ? `${reason} ${slot}` : reason, code, options });
+      if (choiceKey) electiveChoices.push({ id, label: count > 1 ? `${reason} ${slot}` : reason, code, options,
+        eligible: codes.filter(item => courses.has(item) && credits(courses.get(item)) === credits(courses.get(code))) });
     }
     if (filled < count) {
       const remainder = (count - filled) * (creditTarget ? 1 : 3);
@@ -224,10 +225,16 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
       reason = 'Capstone';
     }
     if (/skills/i.test(rule)) {
-      const skillsPreference = pathway === 'broadcast' ? ['JRL 235S', 'JRL 237S', 'JRL 238S'] : ['JRL 230S', 'JRL 238S', 'JRL 240S'];
-      options = options.toSorted((a, b) => Number(pathwayOptions.includes(a)) - Number(pathwayOptions.includes(b)) ||
-        Number(cleared(b)) - Number(cleared(a)) || Number(listed(b)) - Number(listed(a)) || Number(skillsPreference.includes(b)) - Number(skillsPreference.includes(a)) || byScore(a, b));
-      choose(options, majorUsed, 3, 'Journalism skills', { creditTarget: true, choiceKey: 'skills' });
+      // One 3-credit course can meet this rule, so 1-credit classes are used only when the student already finished three credits of them.
+      const finished = options.filter(code => cleared(code) && credits(courses.get(code)) < 3);
+      if (finished.reduce((sum, code) => sum + credits(courses.get(code)), 0) >= 3) {
+        choose(finished, majorUsed, 3, 'Journalism skills', { creditTarget: true });
+      } else {
+        const preferred = ['television', 'visual', 'documentary'].includes(pathwayFocus) ? 'MDIA 340S' : 'JRL 325S';
+        options = options.filter(code => credits(courses.get(code)) === 3)
+          .toSorted((a, b) => Number(cleared(b)) - Number(cleared(a)) || Number(b === preferred) - Number(a === preferred) || byScore(a, b));
+        choose(options, majorUsed, 1, 'Journalism skills', { choiceKey: 'skills' });
+      }
       continue;
     }
     if (major === ADPR && /select two/i.test(rule)) {
@@ -243,9 +250,12 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
       { choiceKey: reason === 'School core choice' ? 'school' : isElective ? 'major' : imcChoice ? (imcSocial ? 'imc-social' : 'imc-writing') : '' });
   }
   if (majorRows.some(row => /^select two upper-division/i.test(row.rule))) {
-    const options = pathwayOptions.filter(code => courses.has(code) && !capstoneCodes.has(code) && credits(courses.get(code)) === 3).sort(byScore);
-    if ((pathway === 'broadcast' || pathway === 'writing') && !majorUsed.has('JRL 335S')) options.unshift('JRL 335S');
-    choose([...new Set(options)], majorUsed, 2, 'Journalism pathway elective', { choiceKey: 'pathway' });
+    const eligible = allCodes.filter(code => /^(JRL|MDIA) /.test(code) && courseNumber(code) >= 300 && !capstoneCodes.has(code) && credits(courses.get(code)) === 3);
+    // JRL 235S must be taken with JRL 335S, so count JRL 335S here when a chosen course needs JRL 235S.
+    const needsPair = majorUsed.has('MDIA 340S') || Object.entries(electives).some(([id, code]) => id.startsWith('pathway-') && code === 'MDIA 340S');
+    const tier = code => (cleared(code) ? 8 : 0) + ((code === 'JRL 335S' && (needsPair || pathway !== 'creative')) ? 4 : 0) + (pathwayOptions.includes(code) ? 2 : 0) + (viable(code) ? 1 : 0);
+    const options = eligible.sort((a, b) => tier(b) - tier(a) || byScore(a, b));
+    choose(options, majorUsed, 2, 'Journalism elective', { choiceKey: 'pathway' });
   }
   if (majorRows.some(row => /^choose 6 credits/i.test(row.rule))) {
     choose(allCodes.filter(code => !capstoneCodes.has(code) && !courses.get(code).companion && credits(courses.get(code)) === 3).sort(byScore), majorUsed, 2, 'Reed elective', { choiceKey: 'reed' });
@@ -453,12 +463,15 @@ export function recommendStudy({ major, minor = '', primary, secondary, journali
       message: `The course entry limits enrollment to ${limit} minors, although this major also lists it. Ask your advisor how majors enroll.` });
   }
   for (const item of confirmations) for (const term of schedule) for (const entry of term.entries) if (entry.code === item.code) entry.confirm = item.message;
-  if (major === JOURNALISM && ['video', 'television'].includes(focus)) notes.push('Video and audio and Television share the Broadcast and Audio pathway, so their course choices are the same under the current catalog.');
   if (review.size) notes.push('Resolve the courses listed for review before relying on this sequence for graduation timing.');
   if (selected.has('JRL 440S')) notes.push('Verify the Documentary Storytelling prerequisite with an advisor. Its catalog entry contains an unmatched parenthesis, and the example sequence uses the preparation courses named in the entry.');
   notes.push('Scheduled courses assume successful completion of earlier terms and any required minimum grades. Verify credit overlap and graduation clearance in DegreeWorks.');
   const electiveOptions = electiveChoices.map(choice => ({ ...choice, term: scheduleByCode.get(choice.code),
-    options: choice.options.filter(code => code === choice.code || !majorUsed.has(code) && !minorUsed.has(code) && viable(code)),
+    suggested: choice.id.startsWith('pathway-') ? pathwayOptions : choice.eligible.filter(code => relevance(code) > 0),
+    // A course held by another elective stays available when the two can trade places.
+    options: choice.eligible.filter(code => code === choice.code || viable(code) && !minorUsed.has(code) && (!majorUsed.has(code) ||
+      electiveChoices.some(other => other.code === code && other.eligible.includes(choice.code)))),
+    unlisted: choice.eligible.filter(code => !listed(code)),
   }));
   return { pathway: pathway ? journalismPathways[pathway].title : '', pathwayKey: pathway, recommendedPathway, tracks, schedule, notes, confirmations, review: [...review.values()], gaps,
     electiveOptions, minor: minorEligible ? minor : outsideMinor ? OUTSIDE : '', minorNeedsReview, last, capstone, skills,

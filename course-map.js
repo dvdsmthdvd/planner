@@ -182,7 +182,7 @@ export function mountCourseMap(root, { program, rows, courses, history, selectio
       card.classList.toggle('map-highlighted', Boolean(emphasis?.codes.has(code)));
     }
     featured.innerHTML = emphasis ? `<div class="map-pathway"><div><strong>${escape(emphasis.title)}</strong>
-      <p class="tiny">${isPathway(selection.highlight) ? 'Choose two current electives from this advising pathway.' : 'Courses in this track or emphasis are highlighted below.'}</p>${emphasis.pathway ? `<div class="map-pathway-codes">${emphasis.pathway.courses.map(item => item.pending ? `<span class="code">${escape(item.code)} · Proposed</span>` : courseLink(item.code)).join('')}</div>` : ''}</div>
+      <p class="tiny">${isPathway(selection.highlight) ? 'These electives are suggested for this advising pathway. Other upper-division JRL or MDIA courses also count.' : 'Courses in this track or emphasis are highlighted below.'}</p>${emphasis.pathway ? `<div class="map-pathway-codes">${emphasis.pathway.courses.map(item => item.pending ? `<span class="code">${escape(item.code)} · Proposed</span>` : courseLink(item.code)).join('')}</div>` : ''}</div>
       ${isPathway(selection.highlight) && usePathway ? '<button type="button" class="btn" data-map-plan>Use pathway in My plan</button>' : ''}</div>` : '';
     if (!node) { inspector.innerHTML = '<p>No named courses are listed for this program.</p>'; return; }
     const { before, concurrent, planned, references } = node.rules;
