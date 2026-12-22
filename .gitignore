@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+
+# This repository is public. Unpublished reference files belong in the private repository.
+*proposal*
+*.xlsx
+*.docx
+*.pdf
+.local/
+.env*
+reference/
+private/
